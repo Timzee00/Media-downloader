@@ -17,7 +17,7 @@ jobs:
         with:
           node-version: "22"
       - name: Install test dependencies
-        run: npm ci --no-audit --no-fund
+        run: npm install --no-audit --no-fund
       - name: Apply Docker patch sequence
         run: |
           set -e
@@ -51,6 +51,14 @@ jobs:
           PY
           node --check /tmp/downloader-client.js
           node --check server.js
+          node --check linktree.js
+          node --check tima-integration.js
+          python3 - <<'PY'
+          from pathlib import Path
+          h = Path('public/tima-connect.html').read_text()
+          Path('/tmp/tima-connect.mjs').write_text(h.split('<script type="module">', 1)[1].split('</script>', 1)[0])
+          PY
+          node --check /tmp/tima-connect.mjs
           node --check provider-router.js
           node --check queue-manager.js
-          node --test provider-router.test.js queue-manager.test.js platform-providers.test.js download-utils.test.js providers/curiousapi.test.js
+          node --test provider-router.test.js queue-manager.test.js platform-providers.test.js download-utils.test.js providers/curiousapi.test.js tima-integration.test.js

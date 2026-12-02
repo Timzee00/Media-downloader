@@ -70,12 +70,13 @@ RUN python3 patch-tiktok.py \
     && python3 -c "from pathlib import Path; h=Path('public/plans.html').read_text(); Path('/tmp/clipora-plans.mjs').write_text(h.split('<script type=\"module\">',1)[1].split('</script>',1)[0])" \
     && node --check /tmp/clipora-plans.mjs \
     && node --check linktree.js \
+    && node --check tima-integration.js \
     && node --check server.js \
     && node --check provider-router.js \
     && node --check queue-manager.js \
     && node --check download-utils.js \
     && node --check reliability-core.js \
-    && node --test provider-router.test.js url-recovery.test.js queue-manager.test.js platform-providers.test.js download-utils.test.js reliability-core.test.js reliability-integration.test.js audiomack-ui-smoke.test.js providers/curiousapi.test.js \
+    && node --test provider-router.test.js url-recovery.test.js queue-manager.test.js platform-providers.test.js download-utils.test.js reliability-core.test.js reliability-integration.test.js audiomack-ui-smoke.test.js providers/curiousapi.test.js tima-integration.test.js \
     && rm -f patch-tiktok.py patch-runtime.py patch-stage-ui.py patch-preview.py patch-photo-audio.py patch-tiktok-special.py patch-audio-preview.py patch-history-api.py patch-diagnostics.py patch-queue.py patch-hardening-brand.py patch-production-hardening.py patch-provider-router.py patch-reliability.js
 
 RUN mkdir -p /data/downloads

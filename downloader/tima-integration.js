@@ -266,14 +266,16 @@ function createTimaIntegrationRouter(options) {
   router.patch('/profile', requireScope('profile:write'), async (req, res) => {
     const body = req.body || {};
     const fields = {
-      username: { column: 'username', value: String(body.username || '').trim().toLowerCase() },
-      display_name: { column: 'display_name', value: String(body.display_name || '').trim() },
-      bio: { column: 'bio', value: String(body.bio || '').trim() },
-      theme: { column: 'theme', value: String(body.theme || '').trim() }
+      username: { column: 'username' },
+      display_name: { column: 'display_name' },
+      bio: { column: 'bio' },
+      theme: { column: 'theme' }
     };
     const field = String(body.field || Object.keys(fields).find(key => Object.prototype.hasOwnProperty.call(body, key)) || '');
     if (!Object.prototype.hasOwnProperty.call(fields, field)) return res.status(400).json({ error: 'Only username, display name, bio and theme can be updated through TIMA.' });
-    const value = fields[field].value;
+    const rawValue = Object.prototype.hasOwnProperty.call(body, field) ? body[field] : body.value;
+    let value = String(rawValue == null ? '' : rawValue).trim();
+    if (field === 'username') value = value.toLowerCase();
     if (field === 'username' && !/^[a-z0-9_][a-z0-9_.]{1,29}$/.test(value)) return res.status(400).json({ error: 'Username must be 2–30 characters using letters, numbers, dots or underscores.' });
     if (field === 'display_name' && (!value || value.length > 80)) return res.status(400).json({ error: 'Display name must contain 1–80 characters.' });
     if (field === 'bio' && value.length > 280) return res.status(400).json({ error: 'Bio cannot exceed 280 characters.' });
