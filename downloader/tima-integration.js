@@ -98,20 +98,20 @@ function createTimaIntegrationRouter(options) {
     };
   }
 
-  async function tokenProfile(userId) {
-    const result = await database().query(
+  async function tokenProfile(userId, connection = database()) {
+    const result = await connection.query(
       "SELECT id,username,display_name FROM public.linktree_profiles WHERE auth_user_id=$1 LIMIT 1",
       [userId]
     );
     return result.rows[0] || null;
   }
-  async function tokenResponse(userId, scopes) {
+  async function tokenResponse(userId, scopes, refreshExpiresIn = 7776000, connection = database()) {
     return {
       user: { id: String(userId) },
-      profile: await tokenProfile(userId),
+      profile: await tokenProfile(userId, connection),
       scope: scopes,
       expires_in: 3600,
-      refresh_expires_in: 7776000
+      refresh_expires_in: Math.max(0, Math.min(7776000, Number(refreshExpiresIn) || 0))
     };
   }
 
@@ -180,8 +180,8 @@ function createTimaIntegrationRouter(options) {
           "VALUES($1,$2,$3,$4,$5,NOW()+INTERVAL '1 hour',NOW()+INTERVAL '90 days')",
           [hashToken(accessToken), hashToken(refreshToken), config.clientId, claimed.rows[0].auth_user_id, claimed.rows[0].scopes]
         );
+        const details = await tokenResponse(claimed.rows[0].auth_user_id, claimed.rows[0].scopes, 7776000, client);
         await client.query('COMMIT');
-        const details = await tokenResponse(claimed.rows[0].auth_user_id, claimed.rows[0].scopes);
         res.set('Cache-Control', 'no-store');
         return res.json({ access_token: accessToken, refresh_token: refreshToken, ...details });
       } catch (error) {
@@ -201,14 +201,13 @@ function createTimaIntegrationRouter(options) {
       try {
         const result = await database().query(
           "UPDATE public.clipora_tima_tokens " +
-          "SET access_token_hash=$1,refresh_token_hash=$2,access_expires_at=NOW()+INTERVAL '1 hour'," +
-          "refresh_expires_at=NOW()+INTERVAL '90 days',updated_at=NOW() " +
+          "SET access_token_hash=$1,refresh_token_hash=$2,access_expires_at=NOW()+INTERVAL '1 hour',updated_at=NOW() " +
           "WHERE refresh_token_hash=$3 AND client_id=$4 AND revoked_at IS NULL AND refresh_expires_at>NOW() " +
-          "RETURNING auth_user_id,scopes",
+          "RETURNING auth_user_id,scopes,GREATEST(0,FLOOR(EXTRACT(EPOCH FROM (refresh_expires_at-NOW()))))::int AS refresh_expires_in",
           [hashToken(accessToken), hashToken(nextRefreshToken), hashToken(refreshToken), config.clientId]
         );
         if (!result.rowCount) return res.status(401).json({ error: 'The TIMA refresh session has expired or was already rotated.' });
-        const details = await tokenResponse(result.rows[0].auth_user_id, result.rows[0].scopes);
+        const details = await tokenResponse(result.rows[0].auth_user_id, result.rows[0].scopes, result.rows[0].refresh_expires_in);
         res.set('Cache-Control', 'no-store');
         return res.json({ access_token: accessToken, refresh_token: nextRefreshToken, ...details });
       } catch (error) {
