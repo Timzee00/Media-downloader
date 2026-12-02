@@ -105,14 +105,15 @@ function createTimaIntegrationRouter(options) {
     );
     return result.rows[0] || null;
   }
-  async function tokenResponse(userId, scopes, refreshExpiresIn = 7776000, connection = database()) {
-    return {
+  async function tokenResponse(userId, scopes, refreshExpiresIn = 7776000, connection = database(), includeProfile = true) {
+    const response = {
       user: { id: String(userId) },
-      profile: await tokenProfile(userId, connection),
       scope: scopes,
       expires_in: 3600,
       refresh_expires_in: Math.max(0, Math.min(7776000, Number(refreshExpiresIn) || 0))
     };
+    if (includeProfile) response.profile = await tokenProfile(userId, connection);
+    return response;
   }
 
   router.post('/authorize', requireUser, async (req, res) => {
@@ -207,7 +208,7 @@ function createTimaIntegrationRouter(options) {
           [hashToken(accessToken), hashToken(nextRefreshToken), hashToken(refreshToken), config.clientId]
         );
         if (!result.rowCount) return res.status(401).json({ error: 'The TIMA refresh session has expired or was already rotated.' });
-        const details = await tokenResponse(result.rows[0].auth_user_id, result.rows[0].scopes, result.rows[0].refresh_expires_in);
+        const details = await tokenResponse(result.rows[0].auth_user_id, result.rows[0].scopes, result.rows[0].refresh_expires_in, null, false);
         res.set('Cache-Control', 'no-store');
         return res.json({ access_token: accessToken, refresh_token: nextRefreshToken, ...details });
       } catch (error) {

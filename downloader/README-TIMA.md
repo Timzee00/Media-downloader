@@ -37,13 +37,15 @@ Supported commands include:
 - \`/clipora disconnect\`
 - \`/clipora confirm\` or \`/clipora cancel\` after requesting a link or section deletion
 
-Link and section deletion require a separate confirmation and expire after two minutes.\n\nNatural-language requests can also update the profile bio, display name, username
+Link and section deletion require a separate confirmation and expire after two minutes.
+
+Natural-language requests can also update the profile bio, display name, username
 or theme, add/delete links, and create/delete sections.
 
 Each TIMA person is stored against their own Clipora connection. Clipora stores
 only hashes of access/refresh tokens and TIMA stores encrypted tokens. Authorization
 codes expire in two minutes and can be exchanged once; access tokens expire in
-one hour and refresh tokens rotate for a maximum of 90 days. Disconnect revokes
+one hour and refresh tokens rotate within a fixed 90-day connection lifetime. Disconnect revokes
 the server token and deletes TIMA's local encrypted credentials.
 
 The integration uses these Clipora scopes: profile read/write, links read/write,
