@@ -59,6 +59,7 @@ a{color:#77dff0}
     </ul>
     <p>Your password is not shared with TIMA. TIMA receives revocable access tokens, and can access only the Clipora account signed in on this page.</p>
     <button id="approve" type="button">Approve and connect</button>
+    <button id="switchAccount" class="secondary" type="button">Use a different Clipora account</button>
     <button id="cancel" class="secondary" type="button">Cancel</button>
     <p id="consentNotice" class="notice" role="status"></p>
   </section>
@@ -150,6 +151,22 @@ $('approve').addEventListener('click', async () => {
   } finally {
     busy = false;
     $('approve').disabled = false;
+  }
+});
+$('switchAccount').addEventListener('click', async () => {
+  if (busy) return;
+  busy = true;
+  $('switchAccount').disabled = true;
+  try {
+    await auth.signOut();
+    $('password').value = '';
+    notice('pageNotice', 'Signed out of Clipora. Sign in with the account you want to connect.');
+    showAuth();
+  } catch (error) {
+    notice('consentNotice', error.message || 'Could not switch Clipora accounts.', 'error');
+  } finally {
+    busy = false;
+    $('switchAccount').disabled = false;
   }
 });
 $('cancel').addEventListener('click', () => {
