@@ -960,4 +960,7 @@ router.recordSitePageView = async (req,path) => {
   );
 };
 
+const { createTimaIntegrationRouter } = require('./tima-integration');
+router.use('/tima', createTimaIntegrationRouter({ database, requireUser }));
+
 module.exports = router;
