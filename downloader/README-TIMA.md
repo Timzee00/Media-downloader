@@ -35,8 +35,9 @@ Supported commands include:
 - \`/clipora links\`
 - \`/clipora analytics\`
 - \`/clipora disconnect\`
+- \`/clipora confirm\` or \`/clipora cancel\` after requesting a link or section deletion
 
-Natural-language requests can also update the profile bio, display name, username
+Link and section deletion require a separate confirmation and expire after two minutes.\n\nNatural-language requests can also update the profile bio, display name, username
 or theme, add/delete links, and create/delete sections.
 
 Each TIMA person is stored against their own Clipora connection. Clipora stores
