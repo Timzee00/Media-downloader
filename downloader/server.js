@@ -18,7 +18,7 @@ app.use('/api/linktree', linktreeRouter);
 
 // Privacy-conscious public page analytics. Admin pages, APIs, assets and download
 // endpoints are intentionally excluded; route names are normalised before storage.
-const trackedPublicPages = new Set(['/','/about','/linktree','/plans','/business']);
+const trackedPublicPages = new Set(['/','/about','/linktree','/clipora','/plans','/business']);
 app.use((req,res,next) => {
   if (req.method !== 'GET' || !req.accepts('html')) return next();
   let analyticsPath = trackedPublicPages.has(req.path) ? req.path : null;
@@ -36,6 +36,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 // Public informational page (does not expose private download data).
 app.get('/about', (req, res) => res.sendFile(path.join(__dirname, 'public', 'about.html')));
 app.get('/linktree', (req, res) => res.sendFile(path.join(__dirname, 'public', 'linktree.html')));
+app.get('/clipora', (req, res) => res.sendFile(path.join(__dirname, 'public', 'linktree.html')));
 app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
 app.get('/plans', (req, res) => res.sendFile(path.join(__dirname, 'public', 'plans.html')));
 app.get('/business', (req, res) => res.sendFile(path.join(__dirname, 'public', 'business.html')));
