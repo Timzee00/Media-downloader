@@ -156,6 +156,43 @@ app.post('/api/info', requireAuth, rateLimit, async (req, res) => {
 
 const QUALITY_FORMATS = { best: 'bestvideo+bestaudio/best', '2160p': 'bestvideo[height<=2160]+bestaudio/best[height<=2160]', '1440p': 'bestvideo[height<=1440]+bestaudio/best[height<=1440]', '1080p': 'bestvideo[height<=1080]+bestaudio/best[height<=1080]', '720p': 'bestvideo[height<=720]+bestaudio/best[height<=720]', '480p': 'bestvideo[height<=480]+bestaudio/best[height<=480]', '360p': 'bestvideo[height<=360]+bestaudio/best[height<=360]' };
 
+// ---------- Search (metadata only; never downloads during search) ----------
+app.post('/api/search', requireAuth, rateLimit, async (req, res) => {
+  const query = String((req.body || {}).query || '').trim().replace(/\\s+/g, ' ');
+  const requestedLimit = Number((req.body || {}).limit || 5);
+  const limit = Math.max(1, Math.min(5, Number.isFinite(requestedLimit) ? Math.floor(requestedLimit) : 5));
+  if (query.length < 2 || query.length > 120 || /[\\r\\n\\0]/.test(query)) {
+    return res.status(400).json({ error: 'Search text must contain 2–120 characters on one line.' });
+  }
+  try {
+    const { stdout } = await runYtDlp([
+      '--dump-single-json', '--flat-playlist', '--skip-download', '--no-warnings',
+      '--playlist-end', String(limit), 'ytsearch' + limit + ':' + query
+    ]);
+    const payload = JSON.parse(stdout.trim().split('\\n').filter(Boolean).pop() || '{}');
+    const entries = Array.isArray(payload.entries) ? payload.entries : [];
+    const results = entries.slice(0, limit).map((entry) => {
+      const id = String(entry.id || '').trim();
+      const rawUrl = String(entry.webpage_url || entry.original_url || entry.url || '').trim();
+      const url = /^https?:\\/\\//i.test(rawUrl) ? rawUrl : (id ? 'https://www.youtube.com/watch?v=' + encodeURIComponent(id) : '');
+      if (!/^https?:\\/\\/(?:www\\.)?(?:youtube\\.com|youtu\\.be)\\//i.test(url)) return null;
+      return {
+        title: String(entry.title || 'Untitled').slice(0, 180),
+        uploader: String(entry.uploader || entry.channel || 'Unknown creator').slice(0, 100),
+        url,
+        duration: Number.isFinite(Number(entry.duration)) ? Number(entry.duration) : null,
+        thumbnail: /^https?:\\/\\//i.test(String(entry.thumbnail || '')) ? String(entry.thumbnail).slice(0, 1000) : null,
+        license: String(entry.license || 'not stated').slice(0, 80),
+        availability: String(entry.availability || 'unknown').slice(0, 40)
+      };
+    }).filter(Boolean);
+    return res.json({ query, results });
+  } catch (error) {
+    console.warn('Media search failed:', error.message);
+    return res.status(422).json({ error: 'Could not search for that audio. Try a more specific title and artist.' });
+  }
+});
+
 // ---------- Download ----------
 app.post('/api/download', requireAuth, rateLimit, async (req, res) => {
   const { url, quality = 'best', type = 'video' } = req.body || {};
