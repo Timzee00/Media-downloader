@@ -13,6 +13,12 @@ service on Render — separate from SwissKit, which stays on InfinityFree.
 
 Not supported: Spotify (DRM-protected, out of scope on purpose).
 
+## TIMA audio search API
+
+TIMA can search for a song using its title and artist without asking the person to paste a media URL. The authenticated `POST /api/search` endpoint accepts `{"query":"artist - song","limit":5}` and returns up to five YouTube metadata matches (title, uploader, duration, thumbnail, webpage URL and any licence metadata exposed by the extractor). Search is metadata-only: it does not download or convert the selected media. Requests are subject to the same password gate and per-IP rate limiter as other API actions, query length is bounded, and the yt-dlp search process has a 30-second timeout.
+
+The licence field is provider metadata, not legal verification. TIMA asks the user to confirm they own the recording, have permission, or that the licence permits downloading before it starts retrieval. Never use this endpoint to bypass DRM, paywalls, private media or platform access restrictions. Audiomack and Spotify remain outside this workflow unless an authorized, tested provider is available.
+
 ## Security notes
 
 This runs as a public URL, so it ships with baseline protections:
