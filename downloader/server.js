@@ -175,7 +175,7 @@ app.post('/api/search', requireAuth, rateLimit, async (req, res) => {
       const id = String(entry.id || '').trim();
       const rawUrl = String(entry.webpage_url || entry.original_url || entry.url || '').trim();
       const url = /^https?:\/\//i.test(rawUrl) ? rawUrl : (id ? 'https://www.youtube.com/watch?v=' + encodeURIComponent(id) : '');
-      if (!/^https?:\\/\\/(?:www\.)?(?:youtube\.com|youtu\.be)\\//i.test(url)) return null;
+      if (!/^https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\//i.test(url)) return null;
       return {
         title: String(entry.title || 'Untitled').slice(0, 180),
         uploader: String(entry.uploader || entry.channel || 'Unknown creator').slice(0, 100),
