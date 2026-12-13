@@ -66,7 +66,7 @@ function isPrivateIp(ip) { if (ip.includes(':')) return ip === '::1' || ip.start
 async function isSafeUrl(value) { let url; try { url = new URL(value); } catch { return false; } if (!['http:', 'https:'].includes(url.protocol)) return false; try { const addresses = await dns.lookup(url.hostname, { all: true }); return addresses.every(({ address }) => !isPrivateIp(address)); } catch { return false; } }
 
 // ---------- yt-dlp ----------
-function runYtDlp(args) { return new Promise((resolve, reject) => { const proc = spawn('yt-dlp', args); let stdout = ''; let stderr = ''; proc.stdout.on('data', data => { stdout += data.toString(); }); proc.stderr.on('data', data => { stderr += data.toString(); }); proc.on('close', code => { if (code === 0) return resolve({ stdout, stderr }); reject(new Error(stderr || `yt-dlp exited with code ${code}`)); }); proc.on('error', reject); }); }
+function runYtDlp(args, options = {}) { return new Promise((resolve, reject) => { const proc = spawn('yt-dlp', args); let stdout = ''; let stderr = ''; let timedOut = false; const timeoutMs = Math.max(1000, Math.min(120000, Number(options.timeoutMs) || 0)); const timer = timeoutMs ? setTimeout(() => { timedOut = true; proc.kill('SIGKILL'); }, timeoutMs) : null; const finish = (fn, value) => { if (timer) clearTimeout(timer); fn(value); }; proc.stdout.on('data', data => { stdout += data.toString(); }); proc.stderr.on('data', data => { stderr += data.toString(); }); proc.on('close', code => { if (timedOut) return finish(reject, new Error('yt-dlp search timed out.')); if (code === 0) return finish(resolve, { stdout, stderr }); finish(reject, new Error(stderr || `yt-dlp exited with code ${code}`)); }); proc.on('error', error => finish(reject, error)); }); }
 
 // ---------- TikTok photo/slideshow support ----------
 // Short TikTok links can redirect to /video/<id> OR /photo/<id>.
@@ -168,7 +168,7 @@ app.post('/api/search', requireAuth, rateLimit, async (req, res) => {
     const { stdout } = await runYtDlp([
       '--dump-single-json', '--flat-playlist', '--skip-download', '--no-warnings',
       '--playlist-end', String(limit), 'ytsearch' + limit + ':' + query
-    ]);
+    ], { timeoutMs: 30000 });
     const payload = JSON.parse(stdout.trim().split('\\n').filter(Boolean).pop() || '{}');
     const entries = Array.isArray(payload.entries) ? payload.entries : [];
     const results = entries.slice(0, limit).map((entry) => {
