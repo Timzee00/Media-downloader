@@ -250,7 +250,7 @@ app.get('/api/status/:id', requireAuth, (req, res) => { const job = getJob(req.p
 app.get('/api/history', requireAuth, (req, res) => { res.json(readJobs().filter(job => job.status === 'done')); });
 app.delete('/api/history/:id', requireAuth, async (req, res) => { const jobs = readJobs(); const job = jobs.find(item => item.id === req.params.id); if (job?.filePath) { const fullPath = path.join(DOWNLOAD_DIR, job.filePath); if (fs.existsSync(fullPath)) { try { fs.unlinkSync(fullPath); } catch {} } } await withJobs(list => { const index = list.findIndex(item => item.id === req.params.id); if (index >= 0) list.splice(index, 1); }); res.json({ success: true }); });
 app.get('/files/:id', requireAuth, (req, res) => { const job = getJob(req.params.id); if (!job || job.status !== 'done' || !job.filePath) return res.status(404).json({ error: 'File not available.' }); const fullPath = path.join(DOWNLOAD_DIR, job.filePath); if (!fs.existsSync(fullPath)) return res.status(404).json({ error: 'File missing on disk.' }); res.download(fullPath, job.filePath); });
-app.get('/health', (req, res) => res.json({ ok: true }));
+app.get('/health', (req, res) => res.json({ ok: true, capabilities: ['download', 'audio_search_v1'] }));
 
 // ---------- Cleanup ----------
 const MAX_AGE_HOURS = Number(process.env.MAX_AGE_HOURS || 24);
