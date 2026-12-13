@@ -66,7 +66,7 @@ function isPrivateIp(ip) { if (ip.includes(':')) return ip === '::1' || ip.start
 async function isSafeUrl(value) { let url; try { url = new URL(value); } catch { return false; } if (!['http:', 'https:'].includes(url.protocol)) return false; try { const addresses = await dns.lookup(url.hostname, { all: true }); return addresses.every(({ address }) => !isPrivateIp(address)); } catch { return false; } }
 
 // ---------- yt-dlp ----------
-function runYtDlp(args) { return new Promise((resolve, reject) => { const proc = spawn('yt-dlp', args); let stdout = ''; let stderr = ''; proc.stdout.on('data', data => { stdout += data.toString(); }); proc.stderr.on('data', data => { stderr += data.toString(); }); proc.on('close', code => { if (code === 0) return resolve({ stdout, stderr }); reject(new Error(stderr || `yt-dlp exited with code ${code}`)); }); proc.on('error', reject); }); }
+function runYtDlp(args, options = {}) { return new Promise((resolve, reject) => { const proc = spawn('yt-dlp', args); let stdout = ''; let stderr = ''; let timedOut = false; const requestedTimeout = Number(options.timeoutMs) || 0; const timeoutMs = requestedTimeout > 0 ? Math.max(1000, Math.min(120000, requestedTimeout)) : 0; const timer = timeoutMs ? setTimeout(() => { timedOut = true; proc.kill('SIGKILL'); }, timeoutMs) : null; const finish = (fn, value) => { if (timer) clearTimeout(timer); fn(value); }; proc.stdout.on('data', data => { stdout += data.toString(); }); proc.stderr.on('data', data => { stderr += data.toString(); }); proc.on('close', code => { if (timedOut) return finish(reject, new Error('yt-dlp search timed out.')); if (code === 0) return finish(resolve, { stdout, stderr }); finish(reject, new Error(stderr || `yt-dlp exited with code ${code}`)); }); proc.on('error', error => finish(reject, error)); }); }
 
 // ---------- TikTok photo/slideshow support ----------
 // Short TikTok links can redirect to /video/<id> OR /photo/<id>.
@@ -156,6 +156,43 @@ app.post('/api/info', requireAuth, rateLimit, async (req, res) => {
 
 const QUALITY_FORMATS = { best: 'bestvideo+bestaudio/best', '2160p': 'bestvideo[height<=2160]+bestaudio/best[height<=2160]', '1440p': 'bestvideo[height<=1440]+bestaudio/best[height<=1440]', '1080p': 'bestvideo[height<=1080]+bestaudio/best[height<=1080]', '720p': 'bestvideo[height<=720]+bestaudio/best[height<=720]', '480p': 'bestvideo[height<=480]+bestaudio/best[height<=480]', '360p': 'bestvideo[height<=360]+bestaudio/best[height<=360]' };
 
+// ---------- Search (metadata only; never downloads during search) ----------
+app.post('/api/search', requireAuth, rateLimit, async (req, res) => {
+  const query = String((req.body || {}).query || '').trim().replace(/\s+/g, ' ');
+  const requestedLimit = Number((req.body || {}).limit || 5);
+  const limit = Math.max(1, Math.min(5, Number.isFinite(requestedLimit) ? Math.floor(requestedLimit) : 5));
+  if (query.length < 2 || query.length > 120 || /[\r\n\0]/.test(query)) {
+    return res.status(400).json({ error: 'Search text must contain 2–120 characters on one line.' });
+  }
+  try {
+    const { stdout } = await runYtDlp([
+      '--dump-single-json', '--flat-playlist', '--skip-download', '--no-warnings',
+      '--playlist-end', String(limit), 'ytsearch' + limit + ':' + query
+    ], { timeoutMs: 30000 });
+    const payload = JSON.parse(stdout.trim().split('\n').filter(Boolean).pop() || '{}');
+    const entries = Array.isArray(payload.entries) ? payload.entries : [];
+    const results = entries.slice(0, limit).map((entry) => {
+      const id = String(entry.id || '').trim();
+      const rawUrl = String(entry.webpage_url || entry.original_url || entry.url || '').trim();
+      const url = id ? 'https://www.youtube.com/watch?v=' + encodeURIComponent(id) : rawUrl;
+      if (!/^https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\//i.test(url)) return null;
+      return {
+        title: String(entry.title || 'Untitled').slice(0, 180),
+        uploader: String(entry.uploader || entry.channel || 'Unknown creator').slice(0, 100),
+        url,
+        duration: Number.isFinite(Number(entry.duration)) ? Number(entry.duration) : null,
+        thumbnail: /^https?:\/\//i.test(String(entry.thumbnail || '')) ? String(entry.thumbnail).slice(0, 1000) : null,
+        license: String(entry.license || 'not stated').slice(0, 80),
+        availability: String(entry.availability || 'unknown').slice(0, 40)
+      };
+    }).filter(Boolean);
+    return res.json({ query, results });
+  } catch (error) {
+    console.warn('Media search failed:', error.message);
+    return res.status(422).json({ error: 'Could not search for that audio. Try a more specific title and artist.' });
+  }
+});
+
 // ---------- Download ----------
 app.post('/api/download', requireAuth, rateLimit, async (req, res) => {
   const { url, quality = 'best', type = 'video' } = req.body || {};
@@ -213,7 +250,7 @@ app.get('/api/status/:id', requireAuth, (req, res) => { const job = getJob(req.p
 app.get('/api/history', requireAuth, (req, res) => { res.json(readJobs().filter(job => job.status === 'done')); });
 app.delete('/api/history/:id', requireAuth, async (req, res) => { const jobs = readJobs(); const job = jobs.find(item => item.id === req.params.id); if (job?.filePath) { const fullPath = path.join(DOWNLOAD_DIR, job.filePath); if (fs.existsSync(fullPath)) { try { fs.unlinkSync(fullPath); } catch {} } } await withJobs(list => { const index = list.findIndex(item => item.id === req.params.id); if (index >= 0) list.splice(index, 1); }); res.json({ success: true }); });
 app.get('/files/:id', requireAuth, (req, res) => { const job = getJob(req.params.id); if (!job || job.status !== 'done' || !job.filePath) return res.status(404).json({ error: 'File not available.' }); const fullPath = path.join(DOWNLOAD_DIR, job.filePath); if (!fs.existsSync(fullPath)) return res.status(404).json({ error: 'File missing on disk.' }); res.download(fullPath, job.filePath); });
-app.get('/health', (req, res) => res.json({ ok: true }));
+app.get('/health', (req, res) => res.json({ ok: true, capabilities: ['download', 'audio_search_v1'] }));
 
 // ---------- Cleanup ----------
 const MAX_AGE_HOURS = Number(process.env.MAX_AGE_HOURS || 24);
