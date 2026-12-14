@@ -21,8 +21,16 @@ app.use(cors({ origin(origin, cb) { cb(null, !origin || downloaderOrigins.has(or
 `;
 if (s.includes('app.use(cors());')) s = s.replace('app.use(cors());', safeCors);
 
-patch('function runYtDlp(args) {', 'function runYtDlp(args, extra = {}) {', 'downloader entrypoint');
-patch('meta: { urlHost: safeHost(url), operation },', 'meta: { urlHost: safeHost(url), operation, ...extra },', 'engine metadata');
+if (s.includes('function runYtDlp(args) {')) {
+  patch('function runYtDlp(args) {', 'function runYtDlp(args, extra = {}) {', 'downloader entrypoint');
+} else if (!s.includes('function runYtDlp(args, options = {}) {')) {
+  throw new Error('Reliability build integration changed: downloader entrypoint');
+}
+if (s.includes('meta: { urlHost: safeHost(url), operation },')) {
+  patch('meta: { urlHost: safeHost(url), operation },', 'meta: { urlHost: safeHost(url), operation, ...extra },', 'engine metadata');
+} else if (!s.includes('meta: { urlHost: safeHost(url), operation, ...options },')) {
+  throw new Error('Reliability build integration changed: engine metadata');
+}
 patch("  return runExternalEngine('you-get', ['-o', DOWNLOAD_DIR, '-O', destinationPrefix, url], {",
   "  return runExternalEngine('you-get', ['-o', DOWNLOAD_DIR, '-O', reliability.fallbackOutputName(destinationPrefix), url], {", 'You-Get output');
 patch('DOWNLOADER_ENGINE_TIMEOUT_MS || 180000','DOWNLOADER_ENGINE_TIMEOUT_MS || 900000','engine timeout');

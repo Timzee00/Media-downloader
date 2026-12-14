@@ -35,12 +35,16 @@ function runExternalEngine(command, args, meta = {}) {
     let stdout = '';
     let stderr = '';
     let finished = false;
+    const requestedTimeout = Number(meta.timeoutMs) || 0;
+    const timeoutMs = requestedTimeout > 0
+      ? Math.max(1000, Math.min(120000, requestedTimeout))
+      : ENGINE_TIMEOUT_MS;
     const timer = setTimeout(() => {
       if (finished) return;
       diagLog('engine_timeout', { engine: engineLabel(command), elapsedMs: Date.now() - started, ...meta });
       try { proc.kill('SIGTERM'); } catch {}
       setTimeout(() => { try { proc.kill('SIGKILL'); } catch {} }, 5000).unref();
-    }, ENGINE_TIMEOUT_MS);
+    }, timeoutMs);
     proc.stdout.on('data', data => { stdout += data.toString(); });
     proc.stderr.on('data', data => { stderr += data.toString(); });
     proc.on('close', code => {
@@ -155,21 +159,31 @@ app.get('/api/diagnostics', requireAuth, async (req, res) => {
     text = text.replace(marker, diagnostic_block + marker, 1)
 
 old_run = "function runYtDlp(args) { return new Promise((resolve, reject) => { const proc = spawn('yt-dlp', args); let stdout = ''; let stderr = ''; proc.stdout.on('data', data => { stdout += data.toString(); }); proc.stderr.on('data', data => { stderr += data.toString(); }); proc.on('close', code => { if (code === 0) return resolve({ stdout, stderr }); reject(new Error(stderr || `yt-dlp exited with code ${code}`)); }); proc.on('error', reject); }); }"
-new_run = r'''function runYtDlp(args) {
+new_run = r'''function runYtDlp(args, options = {}) {
   const url = providerRouter.extractUrl(args);
-  const operation = args.includes('-j') || args.includes('--dump-json') ? 'metadata' : 'download';
+  const operation = args.includes('-j') || args.includes('--dump-json') || args.includes('--dump-single-json') ? 'metadata' : 'download';
+  const outputIndex = args.indexOf('-o');
   return providerRouter.runProviderPlan({
     url,
     args,
     operation,
-    runEngine: runExternalEngine,
+    runEngine: (command, engineArgs, engineMeta = {}) =>
+      runExternalEngine(command, engineArgs, { ...options, ...engineMeta }),
     runYouGet: (targetUrl, destinationPrefix, meta) => runYouGet(targetUrl, destinationPrefix, meta),
-    destinationPrefix: args[args.indexOf('-o') + 1] || null,
-    meta: { urlHost: safeHost(url), operation },
+    destinationPrefix: outputIndex >= 0 ? args[outputIndex + 1] || null : null,
+    meta: { urlHost: safeHost(url), operation, ...options },
   });
 }'''
-if old_run in text:
+runner_start = text.find('function runYtDlp(args, options = {}) {')
+if runner_start >= 0:
+    runner_end = text.find('\n\n// ---------- TikTok photo/slideshow support ----------', runner_start)
+    if runner_end < 0:
+        raise SystemExit('Could not locate end of yt-dlp runner')
+    text = text[:runner_start] + new_run + text[runner_end:]
+elif old_run in text:
     text = text.replace(old_run, new_run, 1)
+else:
+    raise SystemExit('yt-dlp runner target not found')
 
 old_download = "  await runYtDlp(args);\n  const files = fs.readdirSync(DOWNLOAD_DIR).filter(file => file.startsWith(id));"
 new_download = r'''  await runYtDlp(args);
