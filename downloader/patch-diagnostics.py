@@ -35,12 +35,16 @@ function runExternalEngine(command, args, meta = {}) {
     let stdout = '';
     let stderr = '';
     let finished = false;
+    const requestedTimeout = Number(meta.timeoutMs) || 0;
+    const timeoutMs = requestedTimeout > 0
+      ? Math.max(1000, Math.min(120000, requestedTimeout))
+      : ENGINE_TIMEOUT_MS;
     const timer = setTimeout(() => {
       if (finished) return;
       diagLog('engine_timeout', { engine: engineLabel(command), elapsedMs: Date.now() - started, ...meta });
       try { proc.kill('SIGTERM'); } catch {}
       setTimeout(() => { try { proc.kill('SIGKILL'); } catch {} }, 5000).unref();
-    }, ENGINE_TIMEOUT_MS);
+    }, timeoutMs);
     proc.stdout.on('data', data => { stdout += data.toString(); });
     proc.stderr.on('data', data => { stderr += data.toString(); });
     proc.on('close', code => {
