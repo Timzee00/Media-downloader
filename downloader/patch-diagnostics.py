@@ -176,7 +176,7 @@ new_run = r'''function runYtDlp(args, options = {}) {
 }'''
 runner_start = text.find('function runYtDlp(args, options = {}) {')
 if runner_start >= 0:
-    runner_end = text.find('\n\n// ---------- TikTok photo/slideshow support ----------', runner_start)
+    runner_end = text.find('\n\n// ---------- UNIVERSAL DOWNLOADER DIAGNOSTICS / ENGINE FALLBACKS ----------', runner_start)
     if runner_end < 0:
         raise SystemExit('Could not locate end of yt-dlp runner')
     text = text[:runner_start] + new_run + text[runner_end:]
