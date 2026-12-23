@@ -1,7 +1,8 @@
 'use strict';
 /**
  * Clipora plan catalogue — Free, Pro and Business only.
- * Prices are PROPOSED launch pricing in NGN (minor = kobo). A tier is only
+ * Prices set by Timzee (24 Dec 2026): Pro ₦1,599/mo, Business ₦4,999/mo
+ * (minor = kobo). A tier is only
  * purchasable when the database row is active, priced, and Paystack is
  * configured; mergePlans() computes that honestly as checkout_available.
  * Benchmarked Dec 2026: Linktree $9-$35/mo, Beacons $10-$100/mo,
@@ -12,11 +13,11 @@ const PLANS = [
     description:'The essentials for getting started.',
     features:['1 Link Studio profile','Up to 5 active links','Basic profile customisation','Core media downloader (720p)','30 downloads / month','Clipora branding'],
     entitlements:{ profile_limit:1, max_active_links:5, downloads_per_month:30, max_quality:'720p', advanced_analytics:false, custom_domain:false, lead_capture:false, remove_branding:false, team_seats:1 } },
-  { slug:'pro', name:'Pro', tagline:'Most popular', price_minor:599900, currency:'NGN', billing_interval:'monthly', sort_order:1, featured:true,
+  { slug:'pro', name:'Pro', tagline:'Most popular', price_minor:159900, currency:'NGN', billing_interval:'monthly', sort_order:1, featured:true,
     description:'Professional tools for individual businesses and growing pages.',
     features:['1 profile, unlimited links','All themes + custom colours/fonts','Remove Clipora branding','QR code customisation','Scheduled links','Basic click analytics (30 days)','Custom domain','Advanced analytics + campaign tracking','Lead capture and enquiry forms','Priority download queue, best quality','Unlimited downloads','Priority support'],
     entitlements:{ profile_limit:1, max_active_links:null, downloads_per_month:null, max_quality:'best', advanced_analytics:true, custom_domain:true, lead_capture:true, remove_branding:true, team_seats:1, priority_queue:true } },
-  { slug:'business', name:'Business', tagline:'For brands & shops', price_minor:1199900, currency:'NGN', billing_interval:'monthly', sort_order:2,
+  { slug:'business', name:'Business', tagline:'For brands & shops', price_minor:499900, currency:'NGN', billing_interval:'monthly', sort_order:2,
     description:'For brands and shops that need a small team on one page.',
     features:['Everything in Pro','3 team seats with roles','Lead inbox + export','Conversion tracking','Business workspace','White-label page (no Clipora marks)','Priority support'],
     entitlements:{ profile_limit:3, max_active_links:null, downloads_per_month:null, max_quality:'best', advanced_analytics:true, custom_domain:true, lead_capture:true, remove_branding:true, team_seats:3, priority_queue:true, white_label:true } },
