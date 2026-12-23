@@ -61,7 +61,13 @@ dialog::backdrop{background:rgba(1,7,16,.78);backdrop-filter:blur(7px)}
 @media(max-width:760px){.analytics-layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.chart-bars{gap:2px}.chart-label{font-size:8px}.dialog-panel{padding:17px}}
 @media(prefers-reduced-motion:reduce){.chart-bar{transition:none}}
-</style></head><body>
+</style><link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" href="/logo.svg" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta property="og:image" content="/logo.svg" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="/logo.svg" />
+</head><body>
 <header><div class="brand">CLIPORA <span>CONTROL</span></div><small>OWNER ADMINISTRATION</small></header>
 <main>
 <section id="login" class="glass auth"><div class="eyebrow">Private workspace</div><h1>Admin Center</h1><p>Sign in with your Clipora owner account. Access is verified on the server.</p><form id="loginForm"><div class="field"><label for="email">Email address</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div><button class="primary" id="loginButton" type="submit">Sign in securely</button></form><div id="loginNotice" class="notice" aria-live="polite"></div><div id="setupNotice" class="hidden"><p><b>Owner access needs one setup step.</b> Copy your account ID and set it as <code>CLIPORA_ADMIN_USER_ID</code> in the Clipora Render environment. This prevents ordinary users from accessing administration.</p><div id="userId" class="copyline"></div><button id="copyId" type="button">Copy account ID</button></div></section>

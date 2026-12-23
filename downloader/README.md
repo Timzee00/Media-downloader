@@ -1,4 +1,8 @@
-# Media Downloader
+<p align="center">
+  <img src="../assets/logo.svg" alt="Clipora logo" width="180" />
+</p>
+
+# Clipora — Media Downloader
 
 A standalone video + audio downloader (yt-dlp under the hood), built to run as its own
 service on Render — separate from SwissKit, which stays on InfinityFree.

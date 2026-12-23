@@ -22,10 +22,16 @@ dialog{width:min(480px,calc(100% - 28px));max-height:min(90svh,760px);padding:0;
 @media(max-width:380px){.topnav a{padding:7px;font-size:9px}.brand small{display:none}.stats{grid-template-columns:1fr 1fr}.stat-value{font-size:22px}.client-side{padding-left:0}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 </style>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" href="/logo.svg" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<meta property="og:image" content="/logo.svg" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="/logo.svg" />
 </head>
 <body>
 <header class="topbar">
-<a class="brand" href="/" aria-label="Clipora home"><span class="brand-mark" aria-hidden="true">C</span><span>CLIPORA <small>BUSINESS</small></span></a>
+<a class="brand" href="/" aria-label="Clipora home"><img class="brand-mark" src="/logo.svg" alt="" aria-hidden="true" style="object-fit:cover;object-position:center 32%" /><span>CLIPORA <small>BUSINESS</small></span></a>
 <nav class="topnav" aria-label="Main navigation"><a href="/">Downloader</a><a href="/linktree" class="optional">Link Studio</a><a href="/plans" class="optional">Plans</a><a href="/business" class="active" aria-current="page">Workspace</a></nav>
 </header>
 <main class="shell">

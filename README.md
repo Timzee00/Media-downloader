@@ -13,3 +13,5 @@
 - Web app manifest: [`downloader/public/manifest.webmanifest`](downloader/public/manifest.webmanifest)
 - Social preview: [`.github/social-preview.svg`](.github/social-preview.svg)
 - Brand guide: [`docs/BRAND.md`](docs/BRAND.md)
+
+Clipora is the media downloader and link-page platform in [`downloader/`](downloader/). See [`downloader/README.md`](downloader/README.md) for setup and architecture.
