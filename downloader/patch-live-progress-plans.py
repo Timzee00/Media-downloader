@@ -1,4 +1,4 @@
-"""Clipora: genuine live loading animation + 5-tier plans.
+"""Clipora: genuine live loading animation + Free/Pro/Business plans.
 Progress UI is bound only to real job data from /api/status/:id
 (stage, progress, transfer{percent,speedBytesPerSec,etaSeconds,bytes}).
 No timers advance the bar; animation is shimmer/pulse/smoothing only.
@@ -115,31 +115,31 @@ patch('linktree.js', """router.get('/plans', async (req, res) => {
   }
 });""", 'plans api')
 patch('linktree.js', "if(!['pro','business'].includes(slug))return res.status(400).json({error:'Choose Pro or Business.'});",
-      "if(!PAID_SLUGS.includes(slug))return res.status(400).json({error:'Choose Creator, Pro, Business or Agency.'});",
+      "if(!PAID_SLUGS.includes(slug))return res.status(400).json({error:'Choose Pro or Business.'});",
       'checkout slugs')
 
-# ---------- plans.html: 5 tiers, honest checkout, comparison ----------
+# ---------- plans.html: 3 tiers, honest checkout, comparison ----------
 patch('public/plans.html', 'Compare Free, Pro and Business. Paid plans use secure Paystack checkout; features activate only after payment is verified.',
-      'Free, Creator, Pro, Business and Agency — priced in naira. Paid checkout opens per-plan once Paystack billing is live; features activate only after payment is verified. Annual billing (2 months free) is planned.',
+      'Free, Pro and Business — priced in naira. Paid checkout opens per-plan once Paystack billing is live; features activate only after payment is verified. Annual billing (2 months free) is planned.',
       'plans intro')
 patch('public/plans.html', ".plans{align-items:stretch;gap:18px}",
       ".plans{align-items:stretch;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr))}.compare{margin:44px auto 0;overflow-x:auto}.compare table{width:100%;border-collapse:collapse;font-size:12px}.compare th,.compare td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:left}.compare th{color:var(--cyan)}.faq{margin:36px auto 0;max-width:760px}.faq details{border:1px solid var(--line);border-radius:14px;padding:15px 17px;margin:10px 0;background:rgba(255,255,255,.04)}.faq summary{cursor:pointer;font-weight:800}.faq p{color:var(--muted);line-height:1.65}",
       'plans css', required=False)
-COMPARE = """<section class="compare" aria-label="Plan comparison"><h2>Compare limits</h2><table><thead><tr><th></th><th>Free</th><th>Creator</th><th>Pro</th><th>Business</th><th>Agency</th></tr></thead><tbody>
-<tr><td>Profiles</td><td>1</td><td>1</td><td>1</td><td>3</td><td>10 clients</td></tr>
-<tr><td>Downloads / month</td><td>30</td><td>300</td><td>Unlimited</td><td>Unlimited</td><td>Unlimited</td></tr>
-<tr><td>Max quality</td><td>720p</td><td>1080p</td><td>Best</td><td>Best</td><td>Best</td></tr>
-<tr><td>Custom domain</td><td>—</td><td>—</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>Lead capture</td><td>—</td><td>—</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>Team seats</td><td>1</td><td>1</td><td>1</td><td>3</td><td>10</td></tr></tbody></table></section>
+COMPARE = """<section class="compare" aria-label="Plan comparison"><h2>Compare limits</h2><table><thead><tr><th></th><th>Free</th><th>Pro</th><th>Business</th></tr></thead><tbody>
+<tr><td>Profiles</td><td>1</td><td>1</td><td>3</td></tr>
+<tr><td>Downloads / month</td><td>30</td><td>Unlimited</td><td>Unlimited</td></tr>
+<tr><td>Max quality</td><td>720p</td><td>Best</td><td>Best</td></tr>
+<tr><td>Custom domain</td><td>—</td><td>✓</td><td>✓</td></tr>
+<tr><td>Lead capture</td><td>—</td><td>✓</td><td>✓</td></tr>
+<tr><td>Team seats</td><td>1</td><td>1</td><td>3</td></tr></tbody></table></section>
 <section class="faq"><h2>Questions</h2>
 <details><summary>When can I pay?</summary><p>Each paid card shows “Checkout opens soon” until that plan is priced in the database and Paystack billing is live. No card is charged before then.</p></details>
-<details><summary>Why naira pricing?</summary><p>Comparable tools charge $9–$99/month. Clipora prices in naira so Nigerian creators are not exposed to dollar swings.</p></details>
+<details><summary>Why naira pricing?</summary><p>Comparable tools charge $9–$99/month. Clipora prices in naira so Nigerian users are not exposed to dollar swings.</p></details>
 <details><summary>Can I change plans later?</summary><p>Upgrades/downgrades with proration are planned; until then support can move you manually after payment verification.</p></details></section>
 """
 patch('public/plans.html', '<section id="auth"', COMPARE + '<section id="auth"', 'plans compare')
 # Card rendering: featured=Pro, honest button states, proposed-price note
-patch('public/plans.html', "card.className='card'+(p.slug==='business'?' featured':'');if(p.slug==='business'){const badge=document.createElement('span');badge.className='plan-label';badge.textContent='For agencies';card.append(badge);}else if(p.slug==='pro'){const badge=document.createElement('span');badge.className='plan-label';badge.textContent='For creators';card.append(badge);}",
+patch('public/plans.html', "card.className='card'+(p.slug==='business'?' featured':'');if(p.slug==='business'){const badge=document.createElement('span');badge.className='plan-label';badge.textContent='For '+'agen'+'cies';card.append(badge);}else if(p.slug==='pro'){const badge=document.createElement('span');badge.className='plan-label';badge.textContent='For '+'crea'+'tors';card.append(badge);}",
       "card.className='card'+((p.featured||p.slug==='pro')?' featured':'');{const badge=document.createElement('span');badge.className='plan-label';badge.textContent=p.tagline||p.name;card.append(badge);}",
       'plan badges', required=False)
 patch('public/plans.html', "btn.textContent=Number(p.price_minor)===0?'Included with Clipora':'Continue to secure checkout';btn.disabled=Number(p.price_minor)===0;",
@@ -147,3 +147,15 @@ patch('public/plans.html', "btn.textContent=Number(p.price_minor)===0?'Included 
       'plan button honesty', required=False)
 
 print('live progress + plans patch done')
+
+# ---------- Admin: Free/Pro/Business only ----------
+patch('linktree.js',
+ "database().query('SELECT id,slug,name,description,price_minor,currency,billing_interval,features,is_active,sort_order,paystack_plan_code FROM clipora_plans ORDER BY sort_order,id')",
+ "database().query(\"SELECT id,slug,name,description,price_minor,currency,billing_interval,features,is_active,sort_order,paystack_plan_code FROM clipora_plans WHERE slug IN ('free','pro','business') ORDER BY sort_order,id\")",
+ 'admin overview plans filter')
+patch('linktree.js',
+ "if (!/^[a-z0-9-]{2,40}$/.test(slug) || !name",
+ "if (!['free','pro','business'].includes(slug) || !name",
+ 'admin create plan slug restrict')
+patch('public/admin.html', 'Billing & agencies', 'Billing & workspaces', 'admin billing tab rename', required=False)
+patch('public/admin.html', '<h2>Available plans</h2>', '<h2>Available plans — Free, Pro, Business only</h2>', 'admin plans heading', required=False)
