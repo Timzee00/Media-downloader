@@ -62,6 +62,7 @@ RUN python3 patch-tiktok.py \
     && python3 patch-provider-router.py \
     && node patch-reliability.js \
     && python3 patch-clipora-live-fixes.py \
+    && python3 patch-live-progress-plans.py \
     && python3 -c "from pathlib import Path; h=Path('public/index.html').read_text(); Path('/tmp/downloader-client.js').write_text(h.split('<script>',1)[1].split('</script>',1)[0])" \
     && node --check /tmp/downloader-client.js \
     && python3 -c "from pathlib import Path; h=Path('public/linktree.html').read_text(); Path('/tmp/linktree-client.mjs').write_text(h.split('<script type=\"module\">',1)[1].split('</script>',1)[0])" \
@@ -77,8 +78,8 @@ RUN python3 patch-tiktok.py \
     && node --check queue-manager.js \
     && node --check download-utils.js \
     && node --check reliability-core.js \
-    && node --test provider-router.test.js url-recovery.test.js queue-manager.test.js platform-providers.test.js download-utils.test.js reliability-core.test.js reliability-integration.test.js audiomack-ui-smoke.test.js providers/curiousapi.test.js tima-integration.test.js \
-    && rm -f patch-tiktok.py patch-runtime.py patch-stage-ui.py patch-preview.py patch-photo-audio.py patch-tiktok-special.py patch-audio-preview.py patch-history-api.py patch-diagnostics.py patch-queue.py patch-hardening-brand.py patch-production-hardening.py patch-provider-router.py patch-reliability.js patch-clipora-live-fixes.py
+    && node --test provider-router.test.js url-recovery.test.js queue-manager.test.js platform-providers.test.js download-utils.test.js reliability-core.test.js reliability-integration.test.js audiomack-ui-smoke.test.js providers/curiousapi.test.js tima-integration.test.js plans-config.test.js \
+    && rm -f patch-tiktok.py patch-runtime.py patch-stage-ui.py patch-preview.py patch-photo-audio.py patch-tiktok-special.py patch-audio-preview.py patch-history-api.py patch-diagnostics.py patch-queue.py patch-hardening-brand.py patch-production-hardening.py patch-provider-router.py patch-reliability.js patch-clipora-live-fixes.py patch-live-progress-plans.py
 
 RUN mkdir -p /data/downloads
 COPY downloader/start.sh /app/start.sh
